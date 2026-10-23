@@ -13,11 +13,9 @@ unsetopt listbeep
 
   typeset -ga _autocomplete__funcfiletrace=( $funcfiletrace )
 
-  local basedir=${${(%):-%x}:P:h}
-  hash -d autocomplete=$basedir zsh-autocomplete=$basedir
+  typeset -g _autocomplete__basedir=${${(%):-%x}:P:h}
 
   builtin autoload -RUz \
-      ~autocomplete/{Completions,Functions}/**/[_.]autocomplete__[[:alpha:]][-_[:alpha:]]##(D-:)
-
+      ${_autocomplete__basedir}/{Completions,Functions}/**/[_.]autocomplete__[[:alpha:]][-_[:alpha:]]##(D-:)
   .autocomplete__main "$@"
 }
