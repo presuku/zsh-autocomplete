@@ -1,0 +1,71 @@
+#!/bin/zsh
+setopt localoptions banghist
+
+local 0=${(%):-%N}
+
+${0}:post() {
+  unset MENUMODE MENUSELECT
+  compstate[list]='list force'
+  compstate[list_max]=999999
+  compstate[insert]=
+
+  local -i nmatches
+  if [[ $compstate[old_list] == keep ]]; then
+    (( nmatches = _lastcomp[nmatches] ))
+  else
+    (( nmatches = compstate[nmatches] ))
+  fi
+
+  if [[ -v _autocomplete__partial_list ]]; then
+    builtin compadd -J -last- -x '%F{0}%K{12}(MORE)%f%k'
+    _lastcomp[list_lines]=$compstate[list_lines]
+  fi
+
+  if (( nmatches == 1 )); then
+    compstate[insert]='1'
+    return 0
+  fi
+
+  if [[ $compstate[old_list] != keep &&
+        $compstate[unambiguous] != (|${IPREFIX:-}${PREFIX:-}${SUFFIX:-}${ISUFFIX:-}) ]]; then
+    compstate[insert]='unambiguous'
+    return 0
+  fi
+}
+
+local context=${curcontext:-${WIDGET}:::}
+unset curcontext
+local +h curcontext=$context
+local +h -a comppostfuncs=( ${0}:post "$comppostfuncs[@]" )
+
+if [[ -v _autocomplete__partial_list ]] ||
+   [[ ${_lastcomp[unambiguous]:-} != (|${IPREFIX:-}${PREFIX:-}${SUFFIX:-}${ISUFFIX:-}) ]]; then
+  compstate[old_list]=
+fi
+
+if [[ -n $compstate[old_list] ]]; then
+  compstate[old_list]=keep
+  autocomplete:_main_complete:new -
+elif [[ -v functions[.autocomplete:async:shadow] ]]; then
+  local -i _autocomplete__max_lines=$(( max( 1, LINES - BUFFERLINES - 2 ) ))
+  {
+    () {
+      emulate -L zsh
+      setopt $_autocomplete__func_opts[@]
+
+      .autocomplete:async:shadow compadd
+      autoload -Uz +X _describe
+      .autocomplete:async:shadow _describe
+    } "$@"
+
+    autocomplete:_main_complete:new
+  } always {
+    unfunction compadd comptags 2> /dev/null
+    .autocomplete:async:unshadow compadd
+    .autocomplete:async:unshadow _describe
+  }
+else
+  autocomplete:_main_complete:new
+fi
+
+(( _lastcomp[nmatches] > 0 ))

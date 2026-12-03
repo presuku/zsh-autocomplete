@@ -135,6 +135,7 @@ function ${0}:precmd() {
       '(copy|insert)-*-word'
       'describe-key-briefly'
       '(|reverse-)menu-complete'
+      'tab-or-menu-select'
       'what-cursor-position'
       'where-is'
     )

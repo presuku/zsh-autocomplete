@@ -1,0 +1,23 @@
+#!/bin/zsh
+
+if (( $+functions[zasync] )); then
+  zasync cancel wait
+  zasync cancel complete
+fi
+
+if [[ -v _autocomplete__tab_listed &&
+      ${_autocomplete__tab_last_undo:-} == $UNDO_CHANGE_NO &&
+      ${_autocomplete__tab_last_cursor:-} == $CURSOR &&
+      ${_autocomplete__tab_last_lbuffer:-} == $LBUFFER &&
+      ${_autocomplete__tab_last_rbuffer:-} == $RBUFFER &&
+      _lastcomp[nmatches] -gt 1 ]]; then
+  unset _autocomplete__tab_listed
+  builtin zle menu-select -w
+else
+  typeset -g _autocomplete__tab_listed=1
+  typeset -g _autocomplete__tab_last_undo=$UNDO_CHANGE_NO
+  typeset -g _autocomplete__tab_last_cursor=$CURSOR
+  typeset -g _autocomplete__tab_last_lbuffer=$LBUFFER
+  typeset -g _autocomplete__tab_last_rbuffer=$RBUFFER
+  builtin zle .autocomplete:tab-or-menu-select -w
+fi

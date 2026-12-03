@@ -17,6 +17,7 @@ ${0}:z   up-line-or-search{,}
 ${0}:z down-line-or-select{,}
 ${0}:z down-line-or-search down-line-or-select
 ${0}:z history-search{-backward,}
+${0}:z tab-or-menu-select{,}
 
 ${0}:precmd() {
   emulate -L zsh \
@@ -36,10 +37,12 @@ ${0}:precmd() {
   ${0}:c insert-unambiguous-or-complete   {,}complete-word
   ${0}:c menu-search             menu-select complete-word
   ${0}:c history-search-backward menu-select history-search
+  ${0}:c .autocomplete:tab-or-menu-select complete-word tab-or-menu-select
 
   # Autosuggestions otherwise makes $WIDGETSTYLE disappear
   [[ -v ZSH_AUTOSUGGEST_IGNORE_WIDGETS ]] &&
       ZSH_AUTOSUGGEST_IGNORE_WIDGETS+=(
+          tab-or-menu-select
           $_autocomplete__suggest_ignore_widgets
       )
 
