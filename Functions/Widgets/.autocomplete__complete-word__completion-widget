@@ -19,8 +19,8 @@ case $curcontext in
 ;;
 ( * )
   if  [[ $WIDGET == spell-word ]] ||
-      [[ -v _autocomplete__partial_list && $WIDGETSTYLE == (|*-)(list|menu)(|-*) ]] ||
-      { [[ $_lastcomp[unambiguous] != (|$PREFIX$SUFFIX) ]] &&
+      [[ -v _autocomplete__partial_list ]] ||
+      { [[ $_lastcomp[unambiguous] != (|$IPREFIX$PREFIX$SUFFIX$ISUFFIX) ]] &&
         _autocomplete__should_insert_unambiguous }; then
     compstate[old_list]=
   fi

@@ -93,3 +93,18 @@ Certain completions should be suffixed with a space.
 '1 '
 %
 ```
+
+When `compstate[unambiguous]` equals `$IPREFIX$PREFIX$SUFFIX$ISUFFIX`, `menu-select` should still enter the menu.
+```zsh
+% zstyle ':autocomplete:*' insert-unambiguous yes
+% WIDGETSTYLE=menu-select
+% IPREFIX='$' PREFIX='' SUFFIX='' ISUFFIX=''
+% compstate[old_list]=
+% compstate[nmatches]=2
+% compstate[unambiguous]='$'
+% .autocomplete__complete-word__post
+% print -r -- ${(q+)compstate[insert]} $+MENUSELECT
+menu:1 1
+% IPREFIX= compstate[unambiguous]= WIDGETSTYLE=
+%
+```

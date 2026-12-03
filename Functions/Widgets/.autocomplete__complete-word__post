@@ -30,7 +30,7 @@ fi
 {
   compstate[insert]=
 
-  if [[ $compstate[unambiguous] != (|$PREFIX$SUFFIX) ]] && _autocomplete__should_insert_unambiguous
+  if [[ $compstate[unambiguous] != (|$IPREFIX$PREFIX$SUFFIX$ISUFFIX) ]] && _autocomplete__should_insert_unambiguous
   then
     (( is_menu )) &&
       compstate[insert]='automenu-'
