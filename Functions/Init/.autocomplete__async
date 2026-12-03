@@ -193,7 +193,7 @@ function ${0}:precmd() {
   (( YANK_ACTIVE )) &&
       return 0
 
-  [[ -v MENUMODE || -v MENUSELECT || ${KEYMAP:-} == menuselect || -v _autocomplete__isearch ]] &&
+  [[ -v MENUMODE || ${KEYMAP:-} == menuselect || -v _autocomplete__isearch ]] &&
       return 0
 
   (( KEYS_QUEUED_COUNT || PENDING )) &&
@@ -353,7 +353,7 @@ function ${0}:precmd() {
   (( YANK_ACTIVE )) &&
       return 0
 
-  [[ -v MENUMODE || -v MENUSELECT || ${KEYMAP:-} == menuselect || -v _autocomplete__isearch ]] &&
+  [[ -v MENUMODE || ${KEYMAP:-} == menuselect || -v _autocomplete__isearch ]] &&
       return 0
 
   (( KEYS_QUEUED_COUNT || PENDING )) &&
