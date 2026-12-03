@@ -13,11 +13,22 @@ if [[ -v _autocomplete__tab_listed &&
       _lastcomp[nmatches] -gt 1 ]]; then
   unset _autocomplete__tab_listed
   builtin zle menu-select -w
-else
-  typeset -g _autocomplete__tab_listed=1
-  typeset -g _autocomplete__tab_last_undo=$UNDO_CHANGE_NO
-  typeset -g _autocomplete__tab_last_cursor=$CURSOR
-  typeset -g _autocomplete__tab_last_lbuffer=$LBUFFER
-  typeset -g _autocomplete__tab_last_rbuffer=$RBUFFER
-  builtin zle .autocomplete:tab-or-menu-select -w
+  return
 fi
+
+typeset -g _autocomplete__tab_listed=1
+typeset -g _autocomplete__tab_last_undo=$UNDO_CHANGE_NO
+typeset -g _autocomplete__tab_last_cursor=$CURSOR
+typeset -g _autocomplete__tab_last_lbuffer=$LBUFFER
+typeset -g _autocomplete__tab_last_rbuffer=$RBUFFER
+
+# When a multi-match list is already shown and there is no unambiguous
+# substring to insert, ignore the first Tab so the UI stays untouched.
+if [[ ! -v _autocomplete__lbuffer &&
+      -n ${_lastcomp[list]:-} &&
+      _lastcomp[nmatches] -gt 1 &&
+      ${_lastcomp[unambiguous]:-} == (|${_lastcomp[iprefix]:-}${_lastcomp[prefix]:-}${_lastcomp[suffix]:-}${_lastcomp[isuffix]:-}) ]]; then
+  return 0
+fi
+
+builtin zle .autocomplete:tab-or-menu-select -w
