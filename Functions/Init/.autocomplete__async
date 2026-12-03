@@ -193,6 +193,9 @@ function ${0}:precmd() {
   (( YANK_ACTIVE )) &&
       return 0
 
+  [[ -v MENUMODE || -v MENUSELECT || ${KEYMAP:-} == menuselect || -v _autocomplete__isearch ]] &&
+      return 0
+
   (( KEYS_QUEUED_COUNT || PENDING )) &&
       return
 
@@ -350,6 +353,9 @@ function ${0}:precmd() {
   (( YANK_ACTIVE )) &&
       return 0
 
+  [[ -v MENUMODE || -v MENUSELECT || ${KEYMAP:-} == menuselect || -v _autocomplete__isearch ]] &&
+      return 0
+
   (( KEYS_QUEUED_COUNT || PENDING )) &&
       return
 
@@ -362,6 +368,9 @@ function ${0}:precmd() {
     return 0
   fi
   .autocomplete__async-clear-timeout
+
+  [[ $reply == <-> ]] ||
+      return 0
 
   local -i list_lines=$reply
 
@@ -621,7 +630,7 @@ function ${0}:precmd() {
 
   if (( $#_xopts_ )); then
     # Replace original text with trimmed text.
-    _xopts_[2]="${original/$text/$_xopts_[-1]}"
+    _xopts_[2]="${original/${(b)text}/$_xopts_[-1]}"
   fi
 
   # Everything fits.

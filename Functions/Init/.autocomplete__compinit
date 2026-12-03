@@ -87,6 +87,7 @@ EOF
   autocomplete:_main_complete:new() {
     local -i _autocomplete__reserved_lines=0
     local -Pi ret=1
+    local +h -i LISTMAX=0
     unset _autocomplete__partial_list
 
     compstate[insert]=automenu-unambiguous  # To get `all-expansions` from _expand.
@@ -98,7 +99,11 @@ EOF
     local +h -a  compprefuncs=( autocomplete:_main_complete:new:pre  "$compprefuncs[@]" )
     local +h -a comppostfuncs=( autocomplete:_main_complete:new:post "$comppostfuncs[@]" )
 
-    autocomplete:_main_complete:old "$@"
+    {
+      autocomplete:_main_complete:old "$@"
+    } always {
+      unfunction TRAPINT TRAPQUIT 2> /dev/null
+    }
     # functions +T _path_files
 
     # print -nu2 ' after: '
@@ -110,8 +115,10 @@ EOF
     trap - INT QUIT
     TRAPINT TRAPQUIT () {  # ^C ^/
       typeset -gi _autocomplete__interrupted=1
-      zle -M "$( printf $'%s (%s)\n' "${(@)functrace:^^funcfiletrace}" )"
-      zle -R
+      if [[ -o zle ]]; then
+        zle -M "$( printf $'%s (%s)\n' "${(@)functrace:^^funcfiletrace}" )"
+        zle -R
+      fi
       return $1
     }
   }
