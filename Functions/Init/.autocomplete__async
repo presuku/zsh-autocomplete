@@ -638,8 +638,11 @@ function ${0}:precmd() {
   fi
 
   local -Pi _total_new_lines_="$(
-      builtin compadd "$_xopts_[@]" "$@"
-      print -nr -- $(( $compstate[list_lines] - _old_total_lines ))
+      if builtin compadd "$_xopts_[@]" "$@"; then
+        print -nr -- $(( $compstate[list_lines] - _old_total_lines ))
+      else
+        print -nr -- 0
+      fi
   )"
 
   if (( $#_xopts_ )); then
@@ -656,8 +659,11 @@ function ${0}:precmd() {
   local -Pi _new_completion_lines_
   if (( $#_xopts_ )); then
     _new_completion_lines_="$(
-        builtin compadd "$@"
-        print -nr -- $(( $compstate[list_lines] - _old_total_lines ))
+        if builtin compadd "$@"; then
+          print -nr -- $(( $compstate[list_lines] - _old_total_lines ))
+        else
+          print -nr -- 0
+        fi
     )"
   else
     _new_completion_lines_=$_total_new_lines_
