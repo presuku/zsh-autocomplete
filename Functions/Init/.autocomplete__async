@@ -215,7 +215,7 @@ function ${0}:precmd() {
   # WORKAROUND: https://github.com/zsh-users/zsh-autosuggestions/issues/364
   # There's a weird bug in Zsh < 5.8, where ^C stops working unless we force
   # a fork.
-  command true
+  is-at-least 5.8 || command true
 }
 
 .autocomplete:async:start-worker() {
