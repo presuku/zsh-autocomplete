@@ -666,7 +666,7 @@ function ${0}:precmd() {
     _dopt_=( -d $_displ_name_ )
   fi
 
-  local -Pi _nmatches_per_line_=$(( 1.0 * $#_matches_ / _new_completion_lines_ ))
+  local -Pi _nmatches_per_line_=$(( 1.0 * $#_matches_ / max( 1, _new_completion_lines_ ) ))
 
   # If we need more than one line per match, then make each match fit
   # exactly one line.
