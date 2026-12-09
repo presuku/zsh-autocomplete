@@ -194,7 +194,7 @@ function ${0}:precmd() {
   (( YANK_ACTIVE )) &&
       return 0
 
-  [[ -v MENUMODE || ${KEYMAP:-} == menuselect || -v _autocomplete__isearch ]] &&
+  [[ -v MENUMODE || ${KEYMAP:-} == menuselect || -v _autocomplete__isearch || -v _autocomplete__completing ]] &&
       return 0
 
   (( KEYS_QUEUED_COUNT || PENDING )) &&
@@ -354,7 +354,7 @@ function ${0}:precmd() {
   (( YANK_ACTIVE )) &&
       return 0
 
-  [[ -v MENUMODE || ${KEYMAP:-} == menuselect || -v _autocomplete__isearch ]] &&
+  [[ -v MENUMODE || ${KEYMAP:-} == menuselect || -v _autocomplete__isearch || -v _autocomplete__completing ]] &&
       return 0
 
   (( KEYS_QUEUED_COUNT || PENDING )) &&
@@ -382,7 +382,9 @@ function ${0}:precmd() {
   # Thus, we return false on purpose, so we can check if our widget got called.
   local +h PS4=zle:$_autocomplete__ps4
   typeset -gi _autocomplete__interrupted=0
-  if ! builtin zle ._list_choices -w "$list_lines" 2>>| $_autocomplete__log; then
+  typeset -gi _autocomplete__list_choices_called=0
+  if ! builtin zle ._list_choices -w "$list_lines" 2>>| $_autocomplete__log &&
+      (( _autocomplete__list_choices_called )); then
 
     typeset -g region_highlight=( "$_autocomplete__region_highlight[@]" )
 
@@ -406,7 +408,7 @@ function ${0}:precmd() {
     BUFFER=
     builtin zle reset-prompt
   fi
-  unset _autocomplete__interrupted
+  unset _autocomplete__interrupted _autocomplete__list_choices_called
 
   return 0
 }
@@ -437,6 +439,7 @@ function ${0}:precmd() {
   local +h PS4=$_autocomplete__ps4
 
   setopt localoptions banghist
+  typeset -gi _autocomplete__list_choices_called=1
 
   if [[ $1 != <1-> ]]; then
     compstate[list]=

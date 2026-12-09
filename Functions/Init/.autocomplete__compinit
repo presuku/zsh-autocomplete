@@ -98,9 +98,11 @@ EOF
     local +h -a  compprefuncs=( autocomplete:_main_complete:new:pre  "$compprefuncs[@]" )
     local +h -a comppostfuncs=( autocomplete:_main_complete:new:post "$comppostfuncs[@]" )
 
+    typeset -gi _autocomplete__completing=1
     {
       autocomplete:_main_complete:old "$@"
     } always {
+      unset _autocomplete__completing
       unfunction TRAPINT TRAPQUIT 2> /dev/null
     }
     # functions +T _path_files
