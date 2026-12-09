@@ -625,6 +625,16 @@ function ${0}:precmd() {
       "$_xopts_[1]"
       "${(mr:COLUMNS-1:)text%%[[:space:]]#}"
     )
+
+    if [[ $_xopts_[1] == -x && $text != *$'\n'* ]] && (( _unused_lines_ >= 1 )); then
+      _autocomplete__compadd_opts_len "$@"
+      local -Pi _opt_len_=$?
+      if (( _opt_len_ == $# )) || [[ $_opt_len_ -eq $(( $# - 1 )) && $@[$#] == (-|--) ]]; then
+        _xopts_[2]="${original/${(b)text}/$_xopts_[-1]}"
+        builtin compadd "$_xopts_[@]" "$@"
+        return
+      fi
+    fi
   fi
 
   local -Pi _total_new_lines_="$(
@@ -643,10 +653,15 @@ function ${0}:precmd() {
     return
   fi
 
-  local -Pi _new_completion_lines_="$(
-      builtin compadd "$@"
-      print -nr -- $(( $compstate[list_lines] - _old_total_lines ))
-  )"
+  local -Pi _new_completion_lines_
+  if (( $#_xopts_ )); then
+    _new_completion_lines_="$(
+        builtin compadd "$@"
+        print -nr -- $(( $compstate[list_lines] - _old_total_lines ))
+    )"
+  else
+    _new_completion_lines_=$_total_new_lines_
+  fi
 
   local -a _dopt_=()
   zparseopts -a _dopt_ -D -E -- d: ld:
