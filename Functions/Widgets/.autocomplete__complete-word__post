@@ -10,7 +10,7 @@ else
   (( nmatches = compstate[nmatches] ))
 fi
 
-[[ $WIDGETSTYLE == (|*-)menu(|-*) ]]
+[[ ${WIDGETSTYLE#.} == (|*-)menu(|-*) ]]
 local -i is_menu=$(( ! ? ))
 
 if (( is_menu )); then

@@ -2,7 +2,8 @@
 setopt localoptions banghist
 zmodload -F zsh/terminfo p:terminfo
 
-local context=${curcontext:-${WIDGET}:::}
+local widget=${WIDGET#.autocomplete:}
+local context=${curcontext:-${widget}:::}
 unset curcontext
 local +h curcontext=$context
 

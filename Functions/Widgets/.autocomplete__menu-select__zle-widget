@@ -1,0 +1,168 @@
+#!/bin/zsh
+
+if (( $+functions[zasync] )); then
+  zasync cancel wait
+  zasync cancel complete
+fi
+
+local finder=
+builtin zstyle -s ':autocomplete:menu-select:' fuzzy-finder finder ||
+  builtin zstyle -s ':autocomplete:tab-or-menu-select:' fuzzy-finder finder ||
+  finder=fzf
+
+local -i threshold=500
+builtin zstyle -s ':autocomplete:menu-select:' fuzzy-threshold threshold ||
+  builtin zstyle -s ':autocomplete:tab-or-menu-select:' fuzzy-threshold threshold ||
+  threshold=500
+
+if (( threshold > 0 )) && [[ -n $finder ]] && (( $+commands[$finder] )); then
+  builtin zle .autocomplete:menu-select:collect -w
+
+  local -i has_unambiguous=0
+  if (( $#_autocomplete__fzf_words >= threshold )) &&
+     builtin zstyle -t ":autocomplete:${curcontext:-menu-select:::}" insert-unambiguous; then
+    local -i cur_prelen=${_autocomplete__fzf_batch_prelen[1]:-0}
+    local lcp="${_autocomplete__fzf_batch_p[1]}${_autocomplete__fzf_words[1]}"
+    local -i lcp_len=${#lcp}
+    if (( lcp_len > cur_prelen )); then
+      local -i wi=2 bi=1 nwords=$#_autocomplete__fzf_words nbatches=$#_autocomplete__fzf_batch_end
+      local cand=
+      while (( wi <= nwords && lcp_len > cur_prelen )); do
+        while (( bi < nbatches && wi > _autocomplete__fzf_batch_end[$bi] )); do
+          (( bi++ ))
+        done
+        cand="${_autocomplete__fzf_batch_p[$bi]}${_autocomplete__fzf_words[$wi]}"
+        while (( lcp_len > cur_prelen )) && [[ ${cand[1,$lcp_len]} != ${lcp[1,$lcp_len]} ]]; do
+          (( lcp_len-- ))
+        done
+        (( wi++ ))
+      done
+      if (( lcp_len > cur_prelen )); then
+        has_unambiguous=1
+      fi
+    fi
+  fi
+
+  if (( ! has_unambiguous && $#_autocomplete__fzf_words >= threshold )); then
+    local -a fopts=()
+    if ! builtin zstyle -a ':autocomplete:menu-select:' fuzzy-options fopts &&
+       ! builtin zstyle -a ':autocomplete:tab-or-menu-select:' fuzzy-options fopts; then
+      fopts=( --height 40% --layout=reverse )
+    fi
+
+    if (( _autocomplete__fzf_is_path )); then
+      local -a path_opts=()
+      if builtin zstyle -a ':autocomplete:menu-select:' fuzzy-path-options path_opts ||
+         builtin zstyle -a ':autocomplete:tab-or-menu-select:' fuzzy-path-options path_opts; then
+        fopts+=( "${path_opts[@]}" )
+      fi
+    fi
+
+    local -a continue_keys=()
+    if ! builtin zstyle -a ':autocomplete:menu-select:' fuzzy-continue-keys continue_keys &&
+       ! builtin zstyle -a ':autocomplete:tab-or-menu-select:' fuzzy-continue-keys continue_keys; then
+      continue_keys=( '/' )
+    fi
+    local -a active_continue_keys=( ${continue_keys:#} )
+
+    builtin zle -Rc
+    print -n -- $'\r\n' > /dev/tty
+    local selected=
+    selected="$(
+      setopt localoptions NO_multios
+      print -rl -- "${_autocomplete__fzf_displ[@]}" |
+        command awk 'BEGIN{OFS="\t"}{print NR, $0}' |
+        command "$finder" "${fopts[@]}" -d $'\t' --with-nth=2..
+    )"
+    local -i rc=$?
+    print -n -- $'\e[A\r' > /dev/tty
+
+    local -i accepted=0
+    local continue_key=
+    if (( rc == 0 )) && [[ -n $selected ]]; then
+      local -a sel_lines=( "${(@f)selected}" )
+      if (( $#active_continue_keys && ${active_continue_keys[(Ie)${sel_lines[1]:-}]} )); then
+        continue_key=${sel_lines[1]}
+        shift sel_lines
+      fi
+      local sel_line= joined=
+      local -i first_prelen=0 first_suflen=0
+      for sel_line in "${sel_lines[@]}"; do
+        [[ -z $sel_line ]] && continue
+        local -i idx=0
+        if [[ $sel_line == <->$'\t'* ]]; then
+          idx=${sel_line%%$'\t'*}
+        else
+          idx=${_autocomplete__fzf_displ[(i)$sel_line]}
+        fi
+        if (( idx >= 1 && idx <= $#_autocomplete__fzf_words )); then
+          local word=$_autocomplete__fzf_words[$idx]
+          local -i bi=1
+          while (( bi <= $#_autocomplete__fzf_batch_end && idx > _autocomplete__fzf_batch_end[$bi] )); do
+            (( bi++ ))
+          done
+          local bp=$_autocomplete__fzf_batch_p[$bi]
+          local bs=$_autocomplete__fzf_batch_s[$bi]
+          local bS=$_autocomplete__fzf_batch_S[$bi]
+          local -i bQ=$_autocomplete__fzf_batch_Q[$bi]
+          if (( ! accepted )); then
+            first_prelen=$_autocomplete__fzf_batch_prelen[$bi]
+            first_suflen=$_autocomplete__fzf_batch_suflen[$bi]
+            accepted=1
+          fi
+
+          local ins="${bp}${word}${bs}"
+          if (( ! bQ )); then
+            ins=${(q-)ins}
+          fi
+          if [[ $continue_key == '/' ]]; then
+            ins="${ins%/}/"
+          elif [[ -n $bS ]]; then
+            ins+=$bS
+          elif (( $#sel_lines > 1 )); then
+            ins+=' '
+          fi
+          joined+=$ins
+        fi
+      done
+
+      if (( accepted )); then
+        if (( first_prelen > 0 )); then
+          LBUFFER="${LBUFFER[1,-first_prelen-1]}${joined}"
+        else
+          LBUFFER+="${joined}"
+        fi
+        if (( first_suflen > 0 )); then
+          RBUFFER="${RBUFFER[first_suflen+1,-1]}"
+        fi
+        typeset -g _autocomplete__inserted=1
+      fi
+    fi
+
+    unset _autocomplete__fzf_is_path _autocomplete__fzf_words _autocomplete__fzf_displ \
+          _autocomplete__fzf_batch_end _autocomplete__fzf_batch_p \
+          _autocomplete__fzf_batch_s _autocomplete__fzf_batch_S \
+          _autocomplete__fzf_batch_Q _autocomplete__fzf_batch_prelen \
+          _autocomplete__fzf_batch_suflen
+    builtin zle -Rc
+    builtin zle reset-prompt
+    if (( accepted )) && [[ -z $continue_key ]] && {
+      builtin zstyle -t ':autocomplete:menu-select:' fuzzy-accept-line ||
+        builtin zstyle -t ':autocomplete:tab-or-menu-select:' fuzzy-accept-line
+    }; then
+      builtin zle .accept-line
+    elif (( $+functions[zasync] )); then
+      .autocomplete__async-save-state
+      zasync cancel complete
+      zasync start wait .autocomplete:async:wait-worker .autocomplete:async:wait:callback
+    fi
+    return 0
+  fi
+  unset _autocomplete__fzf_is_path _autocomplete__fzf_words _autocomplete__fzf_displ \
+        _autocomplete__fzf_batch_end _autocomplete__fzf_batch_p \
+        _autocomplete__fzf_batch_s _autocomplete__fzf_batch_S \
+        _autocomplete__fzf_batch_Q _autocomplete__fzf_batch_prelen \
+        _autocomplete__fzf_batch_suflen
+fi
+
+builtin zle .autocomplete:menu-select -w

@@ -30,19 +30,22 @@ ${0}:precmd() {
   # Autosuggest or Syntax Highlighting.
 
   local -P tab_style=
-  for tab_style in complete-word menu-complete menu-select; do
+  for tab_style in complete-word menu-complete; do
     ${0}:c "$tab_style" "$tab_style" complete-word
   done
+  ${0}:c .autocomplete:menu-select .menu-select complete-word
+  ${0}:c .autocomplete:menu-select:collect complete-word menu-select-collect
+  ${0}:z menu-select{,}
   ${0}:c {,}reverse-menu-complete            complete-word
   ${0}:c insert-unambiguous-or-complete   {,}complete-word
   ${0}:c menu-search             menu-select complete-word
   ${0}:c history-search-backward menu-select history-search
   ${0}:c .autocomplete:tab-or-menu-select complete-word tab-or-menu-select
-  ${0}:c .autocomplete:tab-or-menu-select:collect complete-word tab-or-menu-select-collect
 
   # Autosuggestions otherwise makes $WIDGETSTYLE disappear
   [[ -v ZSH_AUTOSUGGEST_IGNORE_WIDGETS ]] &&
       ZSH_AUTOSUGGEST_IGNORE_WIDGETS+=(
+          menu-select
           tab-or-menu-select
           $_autocomplete__suggest_ignore_widgets
       )

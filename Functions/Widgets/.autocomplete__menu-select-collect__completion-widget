@@ -3,6 +3,7 @@ setopt localoptions banghist
 
 local 0=${(%):-%N}
 
+typeset -gi _autocomplete__fzf_is_path=0
 typeset -ga _autocomplete__fzf_words=()
 typeset -ga _autocomplete__fzf_displ=()
 typeset -ga _autocomplete__fzf_batch_end=()
@@ -24,6 +25,20 @@ ${0}:compadd() {
     return
   fi
 
+  local -i _ai=1 _is_path_call=0
+  while (( _ai <= $# )); do
+    local _a=$argv[_ai]
+    [[ $_a == (-|--) || $_a != -* ]] && break
+    if [[ $_a == -*f* || $_a == -*W* ]]; then
+      _is_path_call=1
+      break
+    fi
+    if [[ $_a == -*[PSpsiIdJVXxrRWFMOADE] ]]; then
+      (( _ai++ ))
+    fi
+    (( _ai++ ))
+  done
+
   zparseopts -a _dopt_ -D -E -- d: ld:
   _displ_name_=$_dopt_[2]
 
@@ -37,6 +52,8 @@ ${0}:compadd() {
   if (( $#_matches_ == 0 )); then
     return _ret_
   fi
+
+  (( _is_path_call )) && _autocomplete__fzf_is_path=1
 
   if [[ -n $_displ_name_ ]]; then
     _displ_=( "${(@P)_displ_name_}" )
