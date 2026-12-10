@@ -1,0 +1,98 @@
+#!/bin/zsh
+setopt localoptions banghist
+
+local 0=${(%):-%N}
+
+typeset -ga _autocomplete__fzf_words=()
+typeset -ga _autocomplete__fzf_displ=()
+typeset -ga _autocomplete__fzf_batch_end=()
+typeset -ga _autocomplete__fzf_batch_p=()
+typeset -ga _autocomplete__fzf_batch_s=()
+typeset -ga _autocomplete__fzf_batch_S=()
+typeset -ga _autocomplete__fzf_batch_Q=()
+typeset -ga _autocomplete__fzf_batch_prelen=()
+typeset -ga _autocomplete__fzf_batch_suflen=()
+
+${0}:compadd() {
+  local -A _opts_=()
+  local -a _dopt_=() _matches_=() _displ_=() _Dopt_=()
+  local _displ_name_=
+
+  zparseopts -A _opts_ -E -- D: O: p: s: S: Q f
+  if [[ -n $_opts_[-D]$_opts_[-O] ]]; then
+    builtin compadd "$@"
+    return
+  fi
+
+  zparseopts -a _dopt_ -D -E -- d: ld:
+  _displ_name_=$_dopt_[2]
+
+  if [[ -n $_displ_name_ ]]; then
+    _Dopt_=( -D $_displ_name_ )
+  fi
+
+  builtin compadd -O _matches_ $_Dopt_ "$@"
+  local -i _ret_=$?
+
+  if (( $#_matches_ == 0 )); then
+    return _ret_
+  fi
+
+  if [[ -n $_displ_name_ ]]; then
+    _displ_=( "${(@P)_displ_name_}" )
+    # Fallback if display array length doesn't match
+    if (( $#_displ_ != $#_matches_ )); then
+      _displ_=( "$_matches_[@]" )
+    fi
+  else
+    _displ_=( "$_matches_[@]" )
+  fi
+
+  _autocomplete__fzf_words+=( "$_matches_[@]" )
+  _autocomplete__fzf_displ+=( "$_displ_[@]" )
+  _autocomplete__fzf_batch_end+=( $#_autocomplete__fzf_words )
+  _autocomplete__fzf_batch_p+=( "${_opts_[-p]-}" )
+  _autocomplete__fzf_batch_s+=( "${_opts_[-s]-}" )
+  if (( $+_opts_[-S] )); then
+    _autocomplete__fzf_batch_S+=( "$_opts_[-S]" )
+  else
+    _autocomplete__fzf_batch_S+=( ' ' )
+  fi
+  _autocomplete__fzf_batch_Q+=( "$+_opts_[-Q]" )
+  _autocomplete__fzf_batch_prelen+=( ${#PREFIX} )
+  _autocomplete__fzf_batch_suflen+=( ${#SUFFIX} )
+
+  # Register a single dummy match so _main_complete stops running fallback
+  # completers (_complete:-fuzzy, _prefix, _correct, etc.).
+  (( compstate[nmatches] == 0 )) &&
+      builtin compadd -U -Q -- ''
+
+  return 0
+}
+
+${0}:post() {
+  unset MENUMODE MENUSELECT
+  compstate[list]=
+  compstate[insert]=
+}
+
+local context=${curcontext:-${WIDGET}:::}
+unset curcontext
+local +h curcontext=$context
+local +h -a comppostfuncs=( ${0}:post "$comppostfuncs[@]" )
+
+{
+  [[ -v functions[compadd] ]] &&
+      functions[autocomplete:fzfcollect:compadd:old]="$functions[compadd]"
+  functions[compadd]="$functions[${0}:compadd]"
+
+  autocomplete:_main_complete:new
+} always {
+  unfunction compadd 2> /dev/null
+  if [[ -v functions[autocomplete:fzfcollect:compadd:old] ]]; then
+    functions[compadd]="$functions[autocomplete:fzfcollect:compadd:old]"
+    unfunction autocomplete:fzfcollect:compadd:old
+  fi
+}
+
+return 0
